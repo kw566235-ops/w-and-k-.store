@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WK Store — طلباتي وإشعاراتي</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+/* ORDERS PAGE SPECIFIC */
+.orders-page{max-width:860px;margin:0 auto;padding:32px 20px;position:relative;z-index:1}
+.page-tabs{display:flex;border-bottom:1px solid var(--gb);margin-bottom:28px;gap:0}
+.page-tab{flex:1;padding:14px;text-align:center;background:none;border:none;cursor:pointer;font-family:'Cairo',sans-serif;font-size:16px;font-weight:700;color:var(--text2);border-bottom:3px solid transparent;transition:var(--t);margin-bottom:-1px}
+.page-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* ORDER HISTORY CARD */
+.order-hist-card{background:var(--glass);border:1px solid var(--gb);border-radius:var(--r-lg);padding:20px;margin-bottom:14px;cursor:pointer;transition:var(--t);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.order-hist-card:hover{background:var(--glass-h);border-color:var(--gb-h);transform:translateY(-2px)}
+.ohc-id{font-size:18px;font-weight:800;color:var(--primary);flex-shrink:0}
+.ohc-info{flex:1;min-width:180px}
+.ohc-info h4{font-size:15px;font-weight:700;margin-bottom:4px}
+.ohc-info p{font-size:13px;color:var(--text2)}
+.ohc-right{text-align:left;flex-shrink:0}
+.ohc-price{font-size:20px;font-weight:800;color:var(--gold)}
+.ohc-date{font-size:12px;color:var(--text3);margin-top:4px}
+.ohc-items{font-size:12px;color:var(--text2);margin-top:6px}
+
+/* NOTIF LIST */
+.notif-item{display:flex;gap:14px;padding:16px;background:var(--glass);border:1px solid var(--gb);border-radius:var(--r-md);margin-bottom:10px;transition:var(--t);cursor:pointer}
+.notif-item.unread{border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.05)}
+.notif-item:hover{background:var(--glass-h)}
+.notif-icon{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.notif-item.unread .notif-icon{box-shadow:0 0 15px var(--pg)}
+.notif-body{flex:1}
+.notif-body h4{font-size:14px;font-weight:700;margin-bottom:4px}
+.notif-body p{font-size:13px;color:var(--text2);line-height:1.5}
+.notif-time{font-size:11px;color:var(--text3);margin-top:6px}
+.notif-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;align-self:center}
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .es-icon{font-size:64px;margin-bottom:16px;opacity:.4}
+.empty-state h3{font-size:18px;font-weight:700;margin-bottom:8px}
+.empty-state p{font-size:14px}
+@media(max-width:600px){.order-hist-card{flex-direction:column}.ohc-right{text-align:right}.orders-page{padding:16px 12px}}
+</style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<header class="header">
+  <div class="header-inner">
+    <a href="store.html" class="header-logo">
+      <div class="logo-mark">🛍️</div>
+      <span class="brand">WK <em>Store</em></span>
+    </a>
+    <div class="header-actions" style="margin-right:auto;gap:10px">
+      <a href="store.html" class="btn btn-ghost" style="padding:9px 18px;font-size:14px">
+        <i class="fa-solid fa-arrow-right"></i> الرئيسية
+      </a>
+    </div>
+  </div>
+</header>
+
+<div class="orders-page fade-in">
+
+  <div style="margin-bottom:24px">
+    <h1 style="font-size:26px;font-weight:800">📋 حسابي</h1>
+    <p id="pageUserName" style="color:var(--text2);font-size:15px;margin-top:4px"></p>
+  </div>
+
+  <div class="glass" style="padding:4px;margin-bottom:0">
+    <div class="page-tabs">
+      <button class="page-tab active" onclick="switchTab('orders')">📦 طلباتي</button>
+      <button class="page-tab" onclick="switchTab('notifs')">🔔 إشعاراتي <span id="unreadBadge" class="badge" style="display:none;margin-right:6px;font-size:10px">0</span></button>
+    </div>
+  </div>
+
+  <!-- ORDERS TAB -->
+  <div class="tab-content active" id="tab-orders" style="margin-top:20px">
+    <div id="ordersHistList"></div>
+  </div>
+
+  <!-- NOTIFICATIONS TAB -->
+  <div class="tab-content" id="tab-notifs" style="margin-top:20px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span style="color:var(--text2);font-size:14px" id="notifCount"></span>
+      <button class="btn btn-ghost" onclick="markAllNotifsRead()" style="font-size:13px;padding:8px 16px">تحديد الكل كمقروء</button>
+    </div>
+    <div id="notifList"></div>
+  </div>
+
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const DB = {
+  get: k => JSON.parse(localStorage.getItem(k) || 'null'),
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+  getArr: k => JSON.parse(localStorage.getItem(k) || '[]'),
+  update: (k,id,data) => {
+    const a = JSON.parse(localStorage.getItem(k)||'[]');
+    const i = a.findIndex(x=>x.id===id);
+    if(i!==-1){a[i]={...a[i],...data};localStorage.setItem(k,JSON.stringify(a));}
+  }
+};
+
+// ─── FIREBASE INIT ──────────────────────────────────
+// 🔧 يجب أن تتطابق إعدادات Firebase مع ما في app.js
+const FIREBASE_CONFIG_ORDERS = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+let fbDB = null;
+try {
+  const app = firebase.apps.length
+    ? firebase.app()
+    : firebase.initializeApp(FIREBASE_CONFIG_ORDERS, 'ordersPage');
+  fbDB = firebase.database(app);
+} catch(e) {
+  console.warn('Firebase orders - سيعمل بـ localStorage فقط', e);
+}
+
+const currentUser = DB.get('wk_currentUser');
+if (!currentUser) { window.location.href = 'index.html'; }
+
+function fmtPrice(p) { return Number(p).toFixed(3); }
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleString('ar-KW',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+}
+
+const STATUS_AR = {pending:'⏳ قيد الانتظار',preparing:'📦 جاري التجهيز',shipped:'🚚 في الطريق',delivered:'✅ تم التسليم'};
+const STATUS_CL = {pending:'pending',preparing:'preparing',shipped:'shipped',delivered:'delivered'};
+const NOTIF_ICONS = {pending:'📋',preparing:'📦',shipped:'🚚',delivered:'✅',default:'🔔'};
+
+function switchTab(tab) {
+  document.querySelectorAll('.page-tab').forEach((t,i) => t.classList.toggle('active', (tab==='orders'?i===0:i===1)));
+  document.getElementById('tab-orders').classList.toggle('active', tab==='orders');
+  document.getElementById('tab-notifs').classList.toggle('active', tab==='notifs');
+  if (tab==='notifs') renderNotifs();
+}
+
+function showToast(msg, type='info') {
+  const w = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${{ok:'✅',err:'❌',info:'💡'}[type]||'💡'}</span><span>${msg}</span>`;
+  w.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+// ─── ORDERS HISTORY ────────────────────────────────────────
+function renderOrdersHistory(firebaseOrders) {
+  // دمج Firebase + localStorage وإزالة المكررات
+  const localOrders = DB.getArr('wk_orders').filter(o => o.userId === currentUser.id);
+  const fbList = firebaseOrders || [];
+  const merged = [...localOrders];
+  fbList.forEach(fo => {
+    if (!merged.find(o => o.id === fo.id)) merged.push(fo);
+    else {
+      const idx = merged.findIndex(o => o.id === fo.id);
+      merged[idx] = { ...merged[idx], ...fo }; // Firebase يتجاوز localStorage في حالة التعارض
+    }
+  });
+  const allOrders = merged.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const el = document.getElementById('ordersHistList');
+
+  if (!allOrders.length) {
+    el.innerHTML = `<div class="empty-state"><div class="es-icon">📦</div><h3>لا توجد طلبات بعد</h3><p>ابدأ تسوقك الآن!</p><a href="store.html" class="btn btn-primary" style="margin-top:16px">تسوّق الآن</a></div>`;
+    return;
+  }
+
+  el.innerHTML = allOrders.map(o => {
+    const itemsText = (o.items||[]).slice(0,2).map(i => i.name).join('، ') + (o.items?.length > 2 ? `... وأكثر` : '');
+    return `
+    <div class="order-hist-card" onclick="goToOrder('${o.id}')">
+      <div style="font-size:36px">${STATUS_ICONS[o.status]||'📦'}</div>
+      <div class="ohc-info">
+        <h4>${o.orderId}</h4>
+        <p class="ohc-items">${itemsText}</p>
+        <div style="margin-top:8px"><span class="status ${STATUS_CL[o.status]}">${STATUS_AR[o.status]||o.status}</span></div>
+        ${o.deliveryTime ? `<p style="font-size:12px;color:var(--accent);margin-top:6px">⏰ ${o.deliveryTime}</p>` : ''}
+      </div>
+      <div class="ohc-right">
+        <div class="ohc-price">${fmtPrice(o.total)} ر.ع</div>
+        <div class="ohc-date">${fmtDate(o.createdAt)}</div>
+        <div style="margin-top:8px">
+          <span style="font-size:12px;color:var(--text3)">${(o.items||[]).length} منتج</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const STATUS_ICONS = {pending:'📋',preparing:'📦',shipped:'🚚',delivered:'✅'};
+
+function goToOrder(id) {
+  window.location.href = `order-success.html?orderId=${id}`;
+}
+
+// ─── NOTIFICATIONS ─────────────────────────────────────────
+function renderNotifs() {
+  const notifs = DB.getArr('wk_notifications')
+    .filter(n => n.userId === currentUser.id)
+    .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+  const unread = notifs.filter(n => !n.read).length;
+
+  const badge = document.getElementById('unreadBadge');
+  badge.textContent = unread;
+  badge.style.display = unread ? 'inline-flex' : 'none';
+  document.getElementById('notifCount').textContent = `${notifs.length} إشعار • ${unread} غير مقروء`;
+
+  const el = document.getElementById('notifList');
+  if (!notifs.length) {
+    el.innerHTML = `<div class="empty-state"><div class="es-icon">🔔</div><h3>لا توجد إشعارات</h3><p>ستصلك إشعارات عند تحديث حالة طلباتك</p></div>`;
+    return;
+  }
+  el.innerHTML = notifs.map(n => `
+    <div class="notif-item${n.read?'':' unread'}" onclick="readAndGo('${n.id}','${n.orderId}')">
+      <div class="notif-icon">${NOTIF_ICONS[n.status]||'🔔'}</div>
+      <div class="notif-body">
+        <h4>${n.title||'تحديث الطلب'}</h4>
+        <p>${n.message}</p>
+        ${n.deliveryTime ? `<p style="color:var(--accent);font-size:12px;margin-top:4px">⏰ ${n.deliveryTime}</p>` : ''}
+        <div class="notif-time">${fmtDate(n.createdAt)}</div>
+      </div>
+      ${n.read ? '' : '<div class="notif-unread-dot"></div>'}
+    </div>`).join('');
+}
+
+function readAndGo(notifId, orderId) {
+  DB.update('wk_notifications', notifId, {read:true});
+  if (orderId) window.location.href = `order-success.html?orderId=${orderId}`;
+  else renderNotifs();
+}
+
+function markAllNotifsRead() {
+  const notifs = DB.getArr('wk_notifications').map(n =>
+    n.userId === currentUser.id ? {...n, read:true} : n
+  );
+  DB.set('wk_notifications', notifs);
+  renderNotifs();
+  showToast('تم تحديد الكل كمقروء', 'ok');
+}
+
+// ─── INIT ──────────────────────────────────────────────────
+function init() {
+  document.getElementById('pageUserName').textContent = `${currentUser.name} · ${currentUser.phone}`;
+
+  // تحميل الطلبات أولاً من localStorage
+  renderOrdersHistory();
+
+  // ثم الاستماع الفوري من Firebase
+  if (fbDB) {
+    fbDB.ref('orders').orderByChild('userId').equalTo(currentUser.id)
+      .on('value', snapshot => {
+        const fbOrders = [];
+        snapshot.forEach(child => fbOrders.push(child.val()));
+        renderOrdersHistory(fbOrders);
+        renderNotifs(); // تحديث بادج الإشعارات
+      });
+  }
+
+  // Check if opened from notification link
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('tab') === 'notifs') switchTab('notifs');
+  else renderNotifs(); // preload badge count
+}
+
+  // تحديث دوري كل 8 ثوان للإشعارات والطلبات (إذا لم يكن Firebase متصلاً)
+  setInterval(() => {
+    renderOrdersHistory();
+    renderNotifs();
+  }, 8000);
+
+init();
+</script>
+</body>
+</html>

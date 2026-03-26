@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WK Store — المتجر</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+<!-- Verification Overlay -->
+<div id="verificationOverlay" class="v-overlay">
+  <div class="v-card">
+    <div class="v-icon">🛡️</div>
+    <h3>تأكيد الحساب مطلوب</h3>
+    <p>مرحباً بك في WK Store! لضمان جودة الخدمة، يرجى تأكيد حسابك عبر الواتساب لتتمكن من البدء بالتسوق.</p>
+    <button class="btn btn-primary" onclick="verifyViaWhatsapp()" style="width:100%;margin-top:20px;height:52px;border-radius:15px">
+      <i class="fa-brands fa-whatsapp"></i> تأكيد الحساب الآن
+    </button>
+    <button class="btn btn-ghost" onclick="logout()" style="width:100%;margin-top:10px;font-size:13px">تسجيل الخروج</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <a href="#" class="header-logo">
+      <img id="headerLogoImg" src="logo.jpg" alt="WK Store" style="height:38px;width:auto;border-radius:8px;display:none">
+      <div class="logo-mark" id="headerLogoEmoji">🛍️</div>
+      <span class="brand" id="headerBrand">WK <em>Store</em></span>
+    </a>
+    <div class="header-search">
+      <i class="fa-solid fa-magnifying-glass search-icon"></i>
+      <input type="text" id="searchInput" placeholder="ابحث عن منتج..." oninput="filterProducts()">
+    </div>
+    <div class="header-actions">
+      <a class="hbtn" href="orders.html?tab=notifs" title="الإشعارات" style="position:relative">
+        <i class="fa-solid fa-bell"></i>
+        <span class="badge" id="notifBadge" style="display:none">0</span>
+      </a>
+      <button class="hbtn" onclick="openCart()" title="السلة">
+        <i class="fa-solid fa-cart-shopping"></i>
+        <span class="badge" id="cartBadge" style="display:none">0</span>
+      </button>
+      <button class="hbtn" onclick="window.location.href='../kw.admin/index.html'" title="الإدارة" style="display:none" id="adminBtn">
+        <i class="fa-solid fa-screwdriver-wrench"></i>
+      </button>
+      <div class="user-chip" onclick="showUserMenu()">
+        <div class="avatar" id="userAvatar">?</div>
+        <span id="userName">...</span>
+        <i class="fa-solid fa-chevron-down" style="font-size:12px;color:var(--text3)"></i>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MOBILE CATEGORY PILLS -->
+<div class="mobile-cats" id="mobileCats"></div>
+
+<!-- OFFER BANNER -->
+<div id="offerBanner" class="offer-banner" style="display:none">
+  <div class="ob-inner">
+    <div class="ob-icon">🎁</div>
+    <div class="ob-text" id="offerMessageText"></div>
+    <div class="ob-sparkle">✨</div>
+  </div>
+</div>
+
+<!-- STORE LAYOUT -->
+<div class="store-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar glass fade-in">
+    <div class="sidebar-section">
+      <div class="sidebar-title">الفئات</div>
+      <div id="catList"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content">
+    <div class="store-banner fade-in">
+      <div class="banner-text">
+        <h2>مرحباً بك في <span>WK Store</span></h2>
+        <p>اكتشف أحدث المنتجات الإلكترونية بأسعار مميزة</p>
+        <button class="btn btn-accent" onclick="scrollToProducts()">
+          <i class="fa-solid fa-bolt"></i> تسوّق الآن
+        </button>
+      </div>
+      <div class="banner-emoji">🚀</div>
+    </div>
+
+    <div id="productsSection">
+      <div class="section-header">
+        <h3 id="sectionTitle">جميع المنتجات</h3>
+        <span id="productCount"></span>
+      </div>
+      <div class="products-grid" id="productsGrid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<nav class="mobile-nav">
+  <button class="mnav-item active" onclick="scrollToTop()"><i class="fa-solid fa-house"></i><span>الرئيسية</span></button>
+  <button class="mnav-item" onclick="showCatMobile()"><i class="fa-solid fa-grid-2"></i><span>الفئات</span></button>
+  <button class="mnav-item" onclick="openCart()">
+    <i class="fa-solid fa-cart-shopping"></i><span>السلة</span>
+  </button>
+  <a class="mnav-item" href="orders.html" style="text-decoration:none">
+    <i class="fa-solid fa-box"></i><span>طلباتي</span>
+  </a>
+  <a class="mnav-item" href="orders.html?tab=notifs" style="text-decoration:none;position:relative">
+    <i class="fa-solid fa-bell"></i>
+    <span class="badge" id="notifBadgeMobile" style="display:none;position:absolute;top:2px;right:4px;font-size:9px">0</span>
+    <span>إشعاراتي</span>
+  </a>
+</nav>
+
+<!-- CART DRAWER -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-head">
+    <h3><i class="fa-solid fa-cart-shopping" style="color:var(--primary)"></i> سلتي</h3>
+    <button class="cart-x" onclick="closeCart()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-foot" id="cartFoot" style="display:none">
+    <div class="cart-total">
+      <span>الإجمالي</span>
+      <span class="tot-val" id="cartTotal">0.000 د.ك</span>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="openOrderModal()">
+      <i class="fa-solid fa-credit-card"></i> تأكيد الطلب
+    </button>
+  </div>
+</div>
+
+<!-- ORDER CONFIRM MODAL -->
+<div class="modal-overlay" id="orderModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-icon">🛒</div>
+      <h3>تأكيد الطلب</h3>
+      <p>تفاصيل طلبك قبل الإرسال</p>
+    </div>
+    <div class="order-summary" id="orderSummary"></div>
+    <div class="form-group" style="margin-top:12px">
+      <label>📝 ملاحظات إضافية (اختياري)</label>
+      <input class="form-input" id="orderNotes" placeholder="أي تعليمات للتوصيل...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeOrderModal()">إلغاء</button>
+      <button class="btn btn-primary" onclick="confirmOrder()">
+        <i class="fa-brands fa-whatsapp"></i> تأكيد وإرسال
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT DETAIL MODAL -->
+<div class="modal-overlay" id="productModal">
+  <div class="modal" style="max-width:560px">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+      <button class="cart-x" onclick="closeProductModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="pm-imgs p-carousel" id="pmCarousel">
+      <div class="c-slides" id="pmSlides"></div>
+      <div class="c-dots" id="pmDots"></div>
+      <button class="cbtn prev" onclick="pmNav(-1)"><i class="fa-solid fa-chevron-right"></i></button>
+      <button class="cbtn next" onclick="pmNav(1)"><i class="fa-solid fa-chevron-left"></i></button>
+    </div>
+    <div class="pm-thumbs" id="pmThumbs"></div>
+    <div style="padding-top:16px">
+      <div class="p-cat-tag" id="pmCat"></div>
+      <h2 style="font-size:22px;font-weight:800;margin:8px 0" id="pmName"></h2>
+      <p style="color:var(--text2);font-size:15px;line-height:1.6" id="pmDesc"></p>
+      
+      <!-- ATTRIBUTES AREA -->
+      <div id="pmAttributes" style="margin-top:16px;display:flex;flex-direction:column;gap:12px"></div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:20px">
+        <div class="p-price" style="font-size:24px" id="pmPrice"></div>
+        <div id="pmStock" class="p-stock"></div>
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:16px" id="pmAddBtn" onclick="addFromModal()">
+        <i class="fa-solid fa-cart-plus"></i> أضف إلى السلة
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- USER MENU MODAL -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <div class="modal-icon">👤</div>
+      <h3 id="umName"></h3>
+      <p id="umEmail" style="color:var(--text2)"></p>
+    </div>
+    <div class="order-summary">
+      <div class="orow"><span>📱 رقم الهاتف</span><span id="umPhone"></span></div>
+      <div class="orow"><span>📍 منطقة الشحن</span><span id="umArea"></span></div>
+    </div>
+    <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
+      <a class="btn btn-ghost" style="width:100%" href="orders.html">
+        <i class="fa-solid fa-box"></i> طلباتي
+      </a>
+      <a class="btn btn-ghost" style="width:100%" href="orders.html?tab=notifs">
+        <i class="fa-solid fa-bell"></i> إشعاراتي
+        <span class="badge" id="notifBadgeModal" style="display:none;margin-right:4px">0</span>
+      </a>
+      <button class="btn btn-danger" style="width:100%" onclick="logout()">
+        <i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج
+      </button>
+    </div>
+    <button class="cart-x" onclick="closeUserModal()" style="position:absolute;top:16px;left:16px"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- Firebase SDK (compat version - تعمل مع الأسلوب القديم) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

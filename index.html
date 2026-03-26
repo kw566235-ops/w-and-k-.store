@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WK Store — تسجيل الدخول</title>
+<meta name="description" content="سجّل دخولك إلى WK Store وتمتع بأفضل تجربة تسوق">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="auth-page">
+  <div class="auth-container fade-in">
+
+    <div class="auth-logo" id="authLogo">
+      <div class="logo-icon" id="logoEmoji" style="display:none">🛍️</div>
+      <img id="logoImg" src="logo.jpg" alt="WK Store" style="width:180px;height:auto;border-radius:16px;margin-bottom:8px;display:block">
+      <h1 id="logoTitle" style="display:none">WK <span>Store</span></h1>
+      <p>متجرك الإلكتروني الأول</p>
+    </div>
+
+    <div class="glass auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">تسجيل الدخول</button>
+        <button class="auth-tab" onclick="switchTab('register')">إنشاء حساب</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="loginForm" class="auth-form active" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>📧 البريد الإلكتروني</label>
+          <input class="form-input" type="email" id="loginEmail" placeholder="example@email.com" required>
+        </div>
+        <div class="form-group">
+          <label>🔒 كلمة المرور</label>
+          <input class="form-input" type="password" id="loginPass" placeholder="••••••••" required>
+        </div>
+        <div id="loginError" style="color:var(--danger);font-size:13px;font-weight:600;display:none"></div>
+        <button type="submit" id="loginBtn" class="btn btn-primary btn-full">
+          <i class="fa-solid fa-right-to-bracket"></i> دخول
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="registerForm" class="auth-form" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>👤 الاسم الكامل</label>
+          <input class="form-input" type="text" id="regName" placeholder="محمد العتيبي" required>
+        </div>
+        <div class="form-group">
+          <label>📱 رقم الهاتف (8 أرقام)</label>
+          <input class="form-input" type="tel" id="regPhone" placeholder="97654321" maxlength="8" pattern="\d{8}" required
+            oninput="this.value=this.value.replace(/\D/g,'')">
+        </div>
+        <div class="form-group">
+          <label>📧 البريد الإلكتروني</label>
+          <input class="form-input" type="email" id="regEmail" placeholder="example@email.com" required>
+        </div>
+        <div class="form-group">
+          <label>🔒 كلمة المرور</label>
+          <input class="form-input" type="password" id="regPass" placeholder="8 أحرف على الأقل" minlength="8" required>
+        </div>
+        <div class="form-group">
+          <label>📍 منطقة الشحن</label>
+          <input class="form-input" type="text" id="regArea" placeholder="مثال: الكويت العاصمة، حولي..." required>
+        </div>
+        <div class="form-group">
+          <label>🗺️ رابط موقعك على الخريطة (اختياري)</label>
+          <input class="form-input" type="url" id="regMap" placeholder="https://maps.google.com/...">
+        </div>
+        <div id="regError" style="color:var(--danger);font-size:13px;font-weight:600;display:none"></div>
+        <button type="submit" id="regBtn" class="btn btn-accent btn-full">
+          <i class="fa-solid fa-user-plus"></i> إنشاء الحساب
+        </button>
+      </form>
+
+      <div class="auth-footer">
+        <span style="color:var(--text3)">بالتسجيل توافق على شروط الاستخدام</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+const DB = {
+  get: k => JSON.parse(localStorage.getItem(k) || 'null'),
+  set: (k,v) => localStorage.setItem(k, JSON.stringify(v)),
+  getArr: k => JSON.parse(localStorage.getItem(k) || '[]'),
+  push: (k,v) => { const a = DB.getArr(k); a.push(v); DB.set(k,a); }
+};
+
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login' ? i===0 : i===1)));
+  document.getElementById('loginForm').classList.toggle('active', tab==='login');
+  document.getElementById('registerForm').classList.toggle('active', tab==='register');
+}
+
+function showToast(msg, type='info') {
+  const w = document.getElementById('toastWrap');
+  const icons = {ok:'✅', err:'❌', info:'💡'};
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]||'💡'}</span><span>${msg}</span>`;
+  w.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+function initSampleData() {
+  if (DB.getArr('wk_categories').length) return;
+  const cats = [
+    {id:'all',name:'الكل',icon:'🏪'},
+    {id:'electronics',name:'إلكترونيات',icon:'📱'},
+    {id:'accessories',name:'إكسسوارات',icon:'⌚'},
+    {id:'audio',name:'صوتيات',icon:'🎧'},
+    {id:'gaming',name:'جيمنج',icon:'🎮'},
+    {id:'smart-home',name:'منزل ذكي',icon:'🏠'}
+  ];
+  DB.set('wk_categories', cats);
+
+  const products = [
+    {id:'p1',name:'سماعة AirPods Pro Max',desc:'صوت نقي مع خاصية إلغاء الضوضاء المتقدمة',price:85.000,category:'audio',images:['https://picsum.photos/seed/airpods/400/300','https://picsum.photos/seed/airpods2/400/300','https://picsum.photos/seed/airpods3/400/300'],stock:12,featured:true},
+    {id:'p2',name:'ساعة ذكية Galaxy Watch',desc:'تتبع صحتك ولياقتك البدنية بدقة عالية',price:55.000,category:'accessories',images:['https://picsum.photos/seed/watch1/400/300','https://picsum.photos/seed/watch2/400/300'],stock:8,featured:false},
+    {id:'p3',name:'هاتف iPhone 15 Pro',desc:'أقوى هاتف ذكي بكاميرا Pro ومعالج A17',price:320.000,category:'electronics',images:['https://picsum.photos/seed/iphone1/400/300','https://picsum.photos/seed/iphone2/400/300','https://picsum.photos/seed/iphone3/400/300'],stock:5,featured:true},
+    {id:'p4',name:'وحدة Xbox Series X',desc:'تجربة جيمنج لا تُنسى بدقة 4K',price:195.000,category:'gaming',images:['https://picsum.photos/seed/xbox1/400/300','https://picsum.photos/seed/xbox2/400/300'],stock:3,featured:false},
+    {id:'p5',name:'لوحة مفاتيح ميكانيكية',desc:'ردّ فعل سريع وأضواء RGB مخصصة',price:38.500,category:'gaming',images:['https://picsum.photos/seed/kb1/400/300','https://picsum.photos/seed/kb2/400/300'],stock:20,featured:false},
+    {id:'p6',name:'مكبر صوت JBL Flip 6',desc:'صوت قوي ومضخم بتصميم مقاوم للماء',price:28.000,category:'audio',images:['https://picsum.photos/seed/jbl1/400/300','https://picsum.photos/seed/jbl2/400/300'],stock:15,featured:false},
+    {id:'p7',name:'كاميرا Sony Alpha 7',desc:'كاميرا احترافية بدقة 33 ميجابيكسل',price:450.000,category:'electronics',images:['https://picsum.photos/seed/cam1/400/300','https://picsum.photos/seed/cam2/400/300','https://picsum.photos/seed/cam3/400/300'],stock:4,featured:false},
+    {id:'p8',name:'حامل هاتف مغناطيسي',desc:'تركيب ثابت ومغناطيسي للسيارة والمكتب',price:8.500,category:'accessories',images:['https://picsum.photos/seed/holder1/400/300','https://picsum.photos/seed/holder2/400/300'],stock:50,featured:false}
+  ];
+  DB.set('wk_products', products);
+  DB.set('wk_settings', {storeName:'WK Store', adminPhone:'96895528077', whatsapp:'96895528077'});
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  const err   = document.getElementById('loginError');
+
+  // Admin shortcut
+  if (email === 'admin@wk.store' && pass === 'admin123') {
+    window.location.href = '../kw.admin/index.html'; return;
+  }
+
+  const users = DB.getArr('wk_users');
+  const user  = users.find(u => u.email === email && u.password === pass);
+  if (!user) {
+    err.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+    err.style.display = 'block'; return;
+  }
+  err.style.display = 'none';
+  DB.set('wk_currentUser', user);
+  showToast('أهلاً بك ' + user.name + ' 👋', 'ok');
+  setTimeout(() => window.location.href = 'store.html', 800);
+}
+
+function handleRegister(e) {
+  e.preventDefault();
+  const name  = document.getElementById('regName').value.trim();
+  const phone = document.getElementById('regPhone').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass  = document.getElementById('regPass').value;
+  const area  = document.getElementById('regArea').value.trim();
+  const map   = document.getElementById('regMap').value.trim();
+  const err   = document.getElementById('regError');
+
+  if (phone.length !== 8 || !/^\d{8}$/.test(phone)) {
+    err.textContent = 'رقم الهاتف يجب أن يكون 8 أرقام بالضبط';
+    err.style.display = 'block'; return;
+  }
+
+  const users = DB.getArr('wk_users');
+  if (users.find(u => u.email === email)) {
+    err.textContent = 'هذا البريد الإلكتروني مسجل مسبقاً';
+    err.style.display = 'block'; return;
+  }
+
+  const newUser = { id: generateId(), name, phone, email, password: pass, shippingArea: area, mapLink: map, verified: false, createdAt: new Date().toISOString() };
+  DB.push('wk_users', newUser);
+  DB.set('wk_currentUser', newUser);
+  err.style.display = 'none';
+  showToast('تم إنشاء حسابك بنجاح 🎉', 'ok');
+  setTimeout(() => window.location.href = 'store.html', 800);
+}
+
+// Init
+initSampleData();
+// Force update phone number in case old data exists in localStorage
+(function() {
+  const s = DB.get('wk_settings') || {};
+  if (s.whatsapp !== '96895528077') {
+    s.whatsapp = '96895528077';
+    s.adminPhone = '96895528077';
+    DB.set('wk_settings', s);
+  }
+  // Apply logo setting
+  const showLogo = s.showLogo !== false; // default true
+  const logoImg = document.getElementById('logoImg');
+  if (s.logoUrl) logoImg.src = s.logoUrl;
+  logoImg.style.display = showLogo ? 'block' : 'none';
+  document.getElementById('logoEmoji').style.display = showLogo ? 'none' : 'block';
+  document.getElementById('logoTitle').style.display = showLogo ? 'none' : 'block';
+})();
+// If already logged in, redirect to store
+if (DB.get('wk_currentUser')) window.location.href = 'store.html';
+</script>
+
+</body>
+</html>
